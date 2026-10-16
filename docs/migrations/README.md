@@ -33,9 +33,10 @@ Migrations existentes hoje (todas herdadas do skeleton padrão do Laravel — ne
 | `0001_01_01_000001_create_cache_table` | `cache`, `cache_locks` | Suporte ao driver de cache em banco (`CACHE_STORE=database`). |
 | `0001_01_01_000002_create_jobs_table` | `jobs`, `job_batches`, `failed_jobs` | Suporte a filas (`QUEUE_CONNECTION=database`). |
 | `2026_08_28_140401_add_tipo_user_to_users_table` | altera `users` (+coluna `tipo_user`) | Classifica o usuário (0=Admin, 1=Gestor, 2=Professor, 3=Aluno) — ver [entidades/#2](../entidades/README.md#2-papéis-atores-do-sistema). Default `3` (Aluno), para o autocadastro público. |
-| `2026_08_28_140459_create_cursos_table` | `cursos` | Só `id` + `timestamps` até agora — colunas de negócio (nome, descrição, status) ainda não definidas. |
 | `2026_08_28_140826_rename_users_table_to_usuarios` | renomeia `users` → `usuarios` | Consistência de idioma com o resto do domínio (ver [entidades/#4](../entidades/README.md#4-entidades)). Model `User` aponta pra `usuarios` via `protected $table`. |
 | `2026_08_28_164944_create_personal_access_tokens_table` | `personal_access_tokens` | Gerada pelo pacote `laravel/sanctum` (`artisan install:api`) — guarda os tokens de autenticação da API. Ver [contratos-api/auth.md](../contratos-api/auth.md). |
+| `2026_09_10_165344_create_cursos_table` | `cursos` | Colunas de negócio já definidas: `titulo` (string), `descricao` (text, nullable), `publicado` (boolean, default `false`). Renomeada/editada a partir de um esqueleto anterior (`id`+`timestamps`) ainda dentro da mesma branch, antes do merge — uso correto da regra da seção 2, não uma migration de correção. |
+| `2026_09_10_165944_create_curso_gestor_table` | `curso_gestor` | Pivot N:N `cursos`↔`usuarios` (FK `curso_id`, `gestor_id`, ambas com `cascadeOnDelete()`). Coluna extra `criador` (boolean, default `false`) marca qual Gestor criou o curso — ver [entidades/#4](../entidades/README.md#4-entidades). |
 
 ## 5. Migrations planejadas
 
@@ -43,8 +44,8 @@ Ordem sugerida, respeitando dependência de chave estrangeira (ver [entidades/](
 
 - [x] `users`/`usuarios` — adicionar `tipo_user`, renomear tabela
 - [x] `personal_access_tokens` (via Sanctum)
-- [ ] `cursos` — falta preencher as colunas de negócio (só existe o esqueleto id+timestamps)
-- [ ] `curso_gestor` (pivot Curso↔Gestor)
+- [x] `cursos` — `titulo`, `descricao`, `publicado`
+- [x] `curso_gestor` (pivot Curso↔Gestor, com flag `criador`)
 - [ ] `modulos` (depende de `cursos`)
 - [ ] `modulo_professor` (pivot Módulo↔Professor, com permissões)
 - [ ] `conteudos` (depende de `modulos`)

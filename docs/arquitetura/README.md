@@ -32,12 +32,13 @@ Estrutura padrão do Laravel, com o que já está em uso destacado:
 app/
   Http/
     Controllers/
-      Api/          ← controllers de endpoints de negócio (ex.: HealthController)
+      Api/          ← controllers de endpoints de negócio (HealthController, AuthController, CursoController)
       OpenApi/       ← metadados globais do Swagger (OpenApiSpec.php)
-    Requests/        ← Form Requests (validação) — a criar conforme necessário
-    Resources/       ← API Resources (formatação de saída) — a criar conforme necessário
-  Models/            ← Eloquent Models (hoje só o User padrão)
-  Services/          ← regra de negócio complexa — a criar sob demanda, não antecipar
+    Requests/        ← Form Requests (validação) — ex.: StoreCursoRequest
+    Resources/       ← API Resources (formatação de saída) — ainda não usado (endpoints devolvem Model cru — ver pendência em contratos-api/curso.md)
+    Middleware/       ← ex.: EnsureUserHasRole (alias `role`, checa `tipo_user`)
+  Models/            ← Eloquent Models (User — tabela `usuarios`, Curso)
+  Services/          ← regra de negócio complexa — ex.: CursoService (cria Curso + vincula criador como Gestor em transação)
   Providers/
 routes/
   api.php            ← todas as rotas de API
@@ -57,27 +58,28 @@ Fluxo esperado para uma requisição de negócio:
 
 ```
 Route (routes/api.php)
-  → Middleware (ex.: auth:sanctum, quando existir)
+  → Middleware (auth:sanctum + role:N,M, quando a rota exige — ver EnsureUserHasRole)
   → Controller           (orquestra, não decide regra de negócio)
     → Form Request        (valida e autoriza a entrada)
     → Service              (regra de negócio, SE houver complexidade real)
     → Model / Eloquent      (persistência e regras de dados)
-  → API Resource          (formata a saída)
+  → API Resource          (formata a saída — ainda não adotado, ver seção 4)
   → Response JSON
 ```
 
 Regra prática: **não crie uma camada antes dela ser necessária.** Um CRUD trivial pode ir direto de Controller para Model. Uma camada de Service só se justifica quando há regra de negócio que não é responsabilidade nem do Controller (orquestração) nem do Model (dados).
 
+- **Middleware de papel** (`role`, alias em [bootstrap/app.php](../../bootstrap/app.php) para [EnsureUserHasRole](../../app/Http/Middleware/EnsureUserHasRole.php)): recebe os valores de `tipo_user` aceitos como parâmetros (ex.: `role:0` só Admin, `role:0,1` Admin ou Gestor — ver [entidades/#2](../entidades/README.md#2-papéis-atores-do-sistema)) e retorna `403` se o usuário autenticado não estiver na lista.
+
 ## 4. Ciclo de vida de uma requisição — hoje
 
-Único fluxo real implementado (`GET /api/ping`):
+Fluxos reais implementados hoje:
 
-1. Cliente → `nginx` (HTTPS) → PHP-FPM do container `api`.
-2. Laravel resolve a rota em `routes/api.php`.
-3. `HealthController::ping()` responde diretamente, sem tocar banco — por design, um healthcheck não deve depender de infraestrutura externa.
-4. Resposta `{ "status": "ok" }`, HTTP 200.
+- **`GET /api/ping`** — sem Middleware/Form Request/Service: `HealthController::ping()` responde diretamente, sem tocar banco, por design (healthcheck não deve depender de infraestrutura externa).
+- **`POST /api/login`, `POST /api/logout`, `POST /api/registrar/aluno`, `POST /api/registrar/gestores`** — Controller (`AuthController`) faz validação inline (`$request->validate()`) e fala direto com o Model `User`, sem Form Request nem Service — aceitável dado o volume de regras por endpoint (ver [engenharia-de-software/#4](../engenharia-de-software/README.md#4-estilo-de-código)), mas é a exceção, não o padrão a copiar.
+- **`POST /api/cursos`** — primeiro fluxo a passar pelas camadas completas: Middleware (`auth:sanctum` + `role:0,1`) → `StoreCursoRequest` (valida) → `CursoController` (orquestra) → `CursoService::criar()` (cria o Curso e vincula o criador como Gestor, em uma transação) → Model. **Ainda sem API Resource** — a resposta devolve o Model `Curso` cru (ver pendência em [contratos-api/curso.md](../contratos-api/curso.md)).
 
-Conforme fluxos de negócio reais forem implementados (autenticação, domínio pedagógico), o ciclo passa a incluir Form Request → Service/Model → Resource, como descrito acima.
+Detalhamento completo de cada endpoint em [contratos-api/](../contratos-api/README.md).
 
 ## 5. Decisões de arquitetura em aberto
 
@@ -86,4 +88,4 @@ Registrar aqui decisões pendentes até serem resolvidas (e mover para "decidida
 - **Formato de resposta padrão da API** (envelope de sucesso/erro) — ver [contratos-api/](../contratos-api/README.md).
 - **Versionamento de rotas** (`/api/v1/...` ou não) — ainda não decidido; avaliar antes do primeiro consumidor externo.
 - **`.env.example` desatualizado** (aponta sqlite, projeto usa MySQL) — ver seção 1.
-- **Camada de Services**: ainda não existe nenhuma instância — critério de quando criar está descrito na seção 3, mas o primeiro caso real vai calibrar o padrão do projeto.
+- **API Resources**: nenhum endpoint usa ainda — todos devolvem Model/array cru. Primeiro caso a resolver isso deve calibrar o padrão do projeto (ver pendência em [contratos-api/curso.md](../contratos-api/curso.md)).

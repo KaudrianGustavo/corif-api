@@ -48,8 +48,11 @@ Nenhum papel além de Aluno se autocadastra. O fluxo de criação de conta é hi
 
 ### `Curso`
 
-- Recurso central de ensino. Pertence a 1+ **Gestores** (N:N).
-- Contém 1+ **Módulos**.
+- **Model**: [Curso.php](../../app/Models/Curso.php)
+- Recurso central de ensino. Pertence a 1+ **Gestores** (N:N, via pivot `curso_gestor`).
+- Contém 1+ **Módulos** (ainda não implementado).
+- **Atributos**: `titulo` (obrigatório), `descricao` (opcional), `publicado` (boolean, default `false` — curso nasce como rascunho).
+- **Regra de negócio implementada**: quem cria o Curso (`POST /api/cursos`, ver [contratos-api/curso.md](../contratos-api/curso.md)) é automaticamente vinculado como Gestor daquele curso, com a flag `criador=true` na linha do pivot `curso_gestor` — distinguindo o criador original de Gestores adicionados depois (fluxo de adicionar Gestor extra ainda não existe).
 
 ### `Módulo`
 
