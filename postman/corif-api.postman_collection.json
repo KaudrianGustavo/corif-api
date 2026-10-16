@@ -8,7 +8,8 @@
     { "key": "base_url", "value": "https://corif.api", "type": "string" },
     { "key": "email", "value": "test@example.com", "type": "string" },
     { "key": "password", "value": "password", "type": "string" },
-    { "key": "token", "value": "", "type": "string" }
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "admin_token", "value": "", "type": "string" }
   ],
   "item": [
     {
@@ -76,6 +77,71 @@
           "raw": "{{base_url}}/api/logout",
           "host": ["{{base_url}}"],
           "path": ["api", "logout"]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Registrar Aluno",
+      "request": {
+        "description": "Autocadastro público, sem autenticação. Cria User com tipo_user=3 (Aluno) fixo. Ver docs/contratos-api/auth.md.",
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Nome do aluno\",\n  \"email\": \"aluno@exemplo.com\",\n  \"password\": \"senha12345\",\n  \"password_confirmation\": \"senha12345\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/registrar/aluno",
+          "host": ["{{base_url}}"],
+          "path": ["api", "registrar", "aluno"]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Registrar Gestor",
+      "request": {
+        "description": "Requer token de um usuário Admin (tipo_user=0) — meio de role:0. Faça login como Admin e copie o token para a variável admin_token antes de chamar. Ver docs/contratos-api/auth.md.",
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Nome do gestor\",\n  \"email\": \"gestor@exemplo.com\",\n  \"password\": \"senha12345\",\n  \"password_confirmation\": \"senha12345\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/registrar/gestores",
+          "host": ["{{base_url}}"],
+          "path": ["api", "registrar", "gestores"]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Criar Curso",
+      "request": {
+        "description": "Requer token de Admin ou Gestor (role:0,1). Usa {{token}} — faça login com um usuário desses papéis antes de chamar. Vincula automaticamente quem chamou como Gestor criador do curso. Ver docs/contratos-api/curso.md.",
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Título do curso\",\n  \"descricao\": \"Descrição opcional do curso\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/cursos",
+          "host": ["{{base_url}}"],
+          "path": ["api", "cursos"]
         }
       },
       "response": []
